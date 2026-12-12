@@ -508,6 +508,7 @@
 
     var footerToggle = byId('footer-toggle');
     var footer = byId('site-footer');
+    if (!footerToggle || !footer) return;
 
     function setFooter(open) {
         footerToggle.setAttribute('aria-expanded', String(open));
