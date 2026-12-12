@@ -179,9 +179,9 @@ h3, .heading {
 }
 
 /* New output fades in like a CRT line warming up. */
+/* (not .p-add: a submitted command is already on screen and shouldn't flicker) */
 .content-container > div,
-.content-container div[id="input"],
-.content-container .p-add {
+.content-container div[id="input"] {
     animation: term-in .35s var(--ease-out) backwards;
 }
 @keyframes term-in {
