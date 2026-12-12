@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-US">
+    <head>
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-QL6FS1GP6Z"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-QL6FS1GP6Z');
+        </script>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Dean Schulz</title>
+        <link rel="stylesheet" href="main.css?v=14">
+        <link rel="icon" href="assets/images/Dfav.ico" type="image/x-icon">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+        <link rel="preload" as="font" href="assets/fonts/courier_10_pitch_bold.otf" type="font/otf" crossorigin="anonymous">
+        <link rel="preload" as="font" href="assets/fonts/courier_10_pitch_regular.otf" type="font/otf" crossorigin="anonymous">
+    </head>
+
+    <body id="body">
+        <div class="scanlines"></div>
+        <div class="scanlines2"></div>
+        <div class="scanlines2 scanlines3"></div>
+        <div id="stripes"></div>
+        <img class="turret" id="turret" src="assets/images/turret.png" alt="" aria-hidden="true">
+        <img class="mario" id="mario" src="assets/images/mario.png" alt="" aria-hidden="true">
+        <img class="clocks" id="clocks" src="assets/images/clocks.jpg" alt="" aria-hidden="true">
+
+        <!-- Short interface sounds. Music tracks are loaded on demand in deanscode.js. -->
+        <audio id="audio1" preload="auto"><source src="assets/audio/matrix-key.wav" type="audio/wav"></audio>
+        <audio id="audio2" preload="auto"><source src="assets/audio/matrix-key-2.wav" type="audio/wav"></audio>
+        <audio id="audio3" preload="auto"><source src="assets/audio/matrix-key-3.wav" type="audio/wav"></audio>
+        <audio id="space-audio" preload="auto"><source src="assets/audio/space-audio.wav" type="audio/wav"></audio>
+        <audio id="enter-audio" preload="auto"><source src="assets/audio/enter-audio.wav" type="audio/wav"></audio>
+        <audio id="loading-sound" preload="auto"><source src="assets/audio/loading.wav" type="audio/wav"></audio>
+        <audio id="loading-dots-sound" preload="auto" muted><source src="assets/audio/loading-dots.wav" type="audio/wav"></audio>
+        <audio id="knocks-sound" preload="none"><source src="assets/audio/knock-trim.wav" type="audio/wav"></audio>
+
+        <main class="content-container">
+            <div class="archive"><span id="date"></span></div><span class="start"></span>
+            <div id="input"><span id="first-directory" hidden class="directory">D:\></span><span class="arrow blinking hide-blink no-blink new">█</span><input autocomplete="off" id="name-input" spellcheck="false" class="active paragraph" aria-label="Your name"></div>
+        </main>
+
+        <div class="site-footer-wrap">
+            <button type="button" class="footer-toggle" id="footer-toggle" aria-expanded="false" aria-controls="site-footer">Footer<span class="footer-toggle__icon" aria-hidden="true">▲</span></button>
+            <footer class="site-footer" id="site-footer">
+                <div class="site-footer__inner">
+                    <p>&copy; 2026 Dean Schulz. View my other site <a href="https://schulzdean.com" target="_blank" rel="noopener">here</a></p>
+                </div>
+            </footer>
+        </div>
+
+        <script src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+        <script src="deanscode.js?v=16"></script>
+    </body>
+</html>

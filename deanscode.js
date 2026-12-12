@@ -1,606 +1,534 @@
-var $scanlines = $('.scanlines');
-$scanlines
-    .first().show();
-
-myAudio = new Audio('assets/audio/background.wav');
-portal = new Audio('assets/audio/portal-bit.mp3');
-lemon = new Audio('assets/audio/lemon.mp3');
-clocks = new Audio('assets/audio/clocks.mp3');
-dadAudio = new Audio('assets/audio/dearly-beloved.mp3');
-dadAudio.volume = 0.4;
-lemon.volume = 0.4;
-clocks.volume = 0.4;
-portal.volume = 0.4;
-mario = new Audio('assets/audio/mario.mp3');
-mario.volume = 0.4;
-myAudio.volume = 0.4;
-myAudio.addEventListener('ended', function () {
-    this.currentTime = 0;
-    this.play();
-}, false);
-
-$(document).keydown(function (evt) {
-    console.log('keydown');
-    $('#input input').focus();
-    var keycode = evt.keyCode;
-    var valid =
-        (keycode > 47 && keycode < 58) || // number keys
-        keycode == 32 || keycode == 13 || // spacebar & return key(s) (if you want to allow carriage returns)
-        (keycode > 64 && keycode < 91) || // letter keys
-        (keycode > 95 && keycode < 112) || // numpad keys
-        (keycode > 185 && keycode < 193) || // ;=,-./` (in order)
-        (keycode > 218 && keycode < 223) || // [\]' (in order)
-        keycode == 8;
-    if (evt.keyCode == 32) {
-        //spacebar
-        document.getElementById('space-audio').play();
-    } else if (evt.keyCode == 13) {
-        //enter
-        document.getElementById('enter-audio').play();
-    } else if (valid) {
-        var num = Math.floor(Math.random() * 3) + 1
-        document.getElementById('audio' + num).play();
-    }
-});
-var loadingBar = '<div style="width: 100%;overflow:hidden;"><div id="input"><span id="typewriter" class="loading-font text hide-loader" data-text="████████████████████████████████████████████████████████████████████████████"></span></div></div>';
-
-function stopAudio() {
-    lemon.pause();
-    lemon.currentTime = 0;
-    mario.pause();
-    mario.currentTime = 0;
-    clocks.pause();
-    clocks.currentTime = 0;
-    portal.pause();
-    portal.currentTime = 0;
-    dadAudio.pause();
-    dadAudio.currentTime = 0;
-}
-
-function clear(all = false) {
-    newInput(true);
-    $('.text:not(.on-type)').parent(':not(body)').hide();
-    $('.directory').parent(':not(#input)').hide();
-    $('.project').parent().parent().hide();
-    $('.entry').parent().parent().hide();
-    $('table').parent().hide();
-    $('body > p').hide();
-    $('.lists-div').hide();
-    $('.text.on-type').hide();
-    $('.command-list').hide();
-    inputPress();
-    if (all) {
-        $('.archive').remove();
-        $('#input').empty();
-    }
-}
-let processInterval;
-
-function runProcessing() {
-    $('#date').click();
-    document.getElementById('loading-dots-sound').loop = true;
-    $('body').one("click", function () {
-        document.getElementById('loading-dots-sound').play();
-    });
-    var ind = 1;
-    var add = true;
-    processInterval = setInterval(function () {
-        $('.processing span').removeClass('active');
-        $('.processing span:nth-child(' + ind + ')').addClass('active');
-        if (add && ind == 17)
-            add = false;
-        else if (!add && ind == 1)
-            add = true;
-        if (!add)
-            ind--;
-        else
-            ind++;
-    }, 30);
-}
-var hours, minutes, seconds, url, d = new Date(),
-    username = "",
-    counter = 0,
-    error = !1,
-    current = "",
-    subject = "",
-    body = "",
-    nameInput = document.getElementById("name-input");
+/*
+ * deanpschulz.com terminal
+ *
+ * The page works like a terminal log: the element with id="input" is the
+ * current output anchor (new output is inserted right after it) and the
+ * element with id="typewriter" is where the typewriter effect is writing.
+ * Helpers below move those ids forward as output is added.
+ */
 (function ($) {
-    setTimeout(function () {
-        $('.start').after('<div class="archive"><span id="date"></span></div><span id="typewriter" class="text on-type" data-text="Hi! My name is Dean. I\'m a Front End Developer at <a href=&quot;http://americaneagle.com&quot; target=&quot;_blank&quot;>Americaneagle.com</a>. Before we begin, what\'s your name?"></span>');
-        typeWriter(document.getElementById("typewriter").dataset.text, 0);
-    }, 3000);
-    runProcessing();
-    setTimeout(function () {
-        var interval = setInterval(function () {
-            if ($('#typewriter').length && $('#typewriter').html()) {
-                clearInterval(processInterval);
-                $('.processing').hide();
-                document.getElementById('loading-dots-sound').pause();
-            }
-            if ($('#typewriter').length && $('#typewriter').html() == 'Hi! My name is Dean. I\'m a Front End Developer at <a href="http://americaneagle.com" target="_blank">Americaneagle.com</a>. Before we begin, what\'s your name?') {
-                $('.no-blink').removeClass('no-blink');
-                $('#first-directory').show();
-                console.log('focus 0');
-                $('#name-input').focus();
-                myAudio.addEventListener('ended', function () {
-                    this.currentTime = 0;
-                    this.play();
-                }, false);
-                myAudio.play();
-                clearInterval(interval);
-                setInterval(function () {
-                    if (!$('#input input').is(':focus')) {
-                        console.log('focus 1');
-                        $('#input input').focus();
-                    }
-                }, 1000);
-            }
-        }, 400);
-    });
-    inputPress();
-})(jQuery);
+    'use strict';
 
-function inputPress() {
-    $("input").keypress(function (e) {
-        $('.hide-blink.new').hide();
-    });
-    $("input").keyup(function (e) {
-        if ($(this).val() != '')
-            $('.hide-blink.new').hide();
-        else
-            $('.hide-blink.new').show();
-    });
-}
+    var byId = function (id) { return document.getElementById(id); };
 
+    /* ---------- Audio ---------- */
 
-function nameResponse() {
-    myAudio.play();
-    $('#name-input').prop('readonly', true);
-    document.getElementById("typewriter").removeAttribute("id"), (t = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="Well, ' + nameInput.value + ", I'm glad you're here! How can I help you today? (Hint: Try typing <span class='highlight'>bio</span>, <span class='highlight'>portfolio</span>, <span class='highlight'>resume</span>, <span class='highlight'>contact</span>, <span class='highlight'>clear</span>, <span class='highlight'>switch</span>, or <span class='highlight'>help</span>)\"></span></div>");
-    var e = 10 * nameInput.value.length;
-    t.removeAttribute("id");
-    var t = document.getElementById("input");
-    typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-        newInput()
-    }, 3000)
-}
+    // Background tracks are created on first use so the page doesn't
+    // download several MB of music before anyone asks for it.
+    var trackSources = {
+        background: 'assets/audio/background.wav',
+        portal: 'assets/audio/portal-bit.mp3',
+        lemon: 'assets/audio/lemon.mp3',
+        clocks: 'assets/audio/clocks.mp3',
+        mario: 'assets/audio/mario.mp3',
+        dad: 'assets/audio/dearly-beloved.mp3'
+    };
+    var tracks = {};
 
-function valid() {
-    if (document.getElementById("typewriter"))
-        document.getElementById("typewriter").removeAttribute("id");
-    var e = document.getElementById("input");
-    //loading code
-    if (document.getElementById("current-p").value)
-        if ("bio" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-            document.getElementById('loading-sound').play();
-            e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-                $('.hide-loader').hide();
-                document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input" style="max-width: 660px;"><span id="typewriter" class="text" data-text="My name is Dean Schulz, and I am currently a Front End Developer at <a href=&quot;https://www.americaneagle.com/&quot; target=&quot;_blank&quot;>AmericanEagle.com</a>. I previously worked as a full stack Web Application Developer at <a href=&quot;http://csm.cc&quot; target=&quot;_blank&quot;>Creative Sites Media</a> and am a recent grad at Illinois State with a Bachelors in CS. Past stints: Lab assistant, program debugger, and virtual reality application developer at Illinois State Deparment of Information Technology, Freelance App Developer, and Intern at Redbird Productions(athletic broadcasting). I was a finalist in the 2017 MAD Contest (ISU Statefarm sponsored Application Development contest) and received first in the 2018 MAD Contest. While attending ISU, I was apart of App Development club, Game Developement club, and Christian Students at ISU."></span></div>'), e.removeAttribute("id");
-                var e = document.getElementById("input");
-                typeWriter(document.getElementById("typewriter").dataset.text, 0)
-            }, 1100), setTimeout(function () {
-                newInput()
-            }, 10000);
-        } else if ("resume" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            $('.hide-loader').hide();
-            loadResume();
-        }, 1e3), setTimeout(function () {
-            (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="That\'s what I\'ve been up to! Type another command for more."></span></div>'), e.removeAttribute("id");
-            var e = document.getElementById("input");
-            typeWriter(document.getElementById("typewriter").dataset.text, 0)
-        }, 4500), setTimeout(function () {
-            newInput()
-        }, 5500)
-    } else if ("matrix" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        clear(true);
-        setTimeout(function () {
-            console.log(e);
-            e.insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="loading-font text hide-loader" data-text="Wake up, ' + nameInput.value + '..."></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0),
-                setTimeout(function () {
-                    $('.hide-loader').hide();
-                    clear(true);
-                    setTimeout(function () {
-                        e.insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="loading-font text hide-loader" data-text="The Matrix has you..."></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0);
-                        setTimeout(function () {
-                            $('.hide-loader').hide();
-                            clear(true);
-                            setTimeout(function () {
-                                e.insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="loading-font text hide-loader" data-text="Follow the white rabbit."></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0);
-                                setTimeout(function () {
-                                    $('.hide-loader').hide();
-                                    clear(true);
-                                    setTimeout(function () {
-                                        e.insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="loading-font text hide-loader" data-text="Knock, knock, ' + nameInput.value + '."></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0);
-                                        setTimeout(function () {
-                                            document.getElementById('knocks-sound').play();
-                                        }, 900);
-                                        setTimeout(function () {
-                                            $('.hide-loader').hide();
-                                            clear(true);
-                                            setTimeout(function () {
-                                                var e = document.getElementById("input");
-                                                newInput(true);
-                                            }, 1000);
-                                        }, 2000);
-                                    }, 500);
-                                }, 2000);
-                            }, 1500);
-                        }, 3000);
-                    }, 1500);
-                }, 4000);
-        }, 1000);
-
-    } else if ("portfolio" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            current = "clips"
-            //open portfolio
-            var e = new XMLHttpRequest;
-            e.onreadystatechange = function () {
-                4 == this.readyState && 200 == this.status && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-            }, e.open("GET", "/digital-portfolio.txt?t=" + Math.random(), !0), e.send()
-            $('.hide-loader').hide();
-            setTimeout(function () {
-                var e;
-                (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="That\'s my work! Type another command to see more."></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0)
-            }, 1000), setTimeout(function () {
-                newInput();
-            }, 2e3);
-        }, 1100);
-    } else if ("contact" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", "<div id=\"input\"><span id='typewriter' class='loading-font text hide-loader' data-text='████████████████████████████████████████████████████████████████████████████'></span><span id=\"typewriter\" class=\"text\" data-text=\"<a href='https://www.linkedin.com/in/dean-schulz/' target='blank'>LinkedIn</a> / <a href='mailto:schulzdean4@gmail.com' target='blank'>Email</a> / <a href='https://www.facebook.com/deanschulz4' target='blank'>Facebook</a> / <a href='https://www.instagram.com/deans4/' target='blank'>Instagram</a>\"></span></div>"), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            $('.hide-loader').hide();
-            document.getElementById("typewriter").removeAttribute("id");
-            var e = document.getElementById("input");
-            e.insertAdjacentHTML("afterend", '<div id="input"></div>'),
-                e.removeAttribute("id"), current = "contact",
-                typeWriter(document.getElementById("typewriter").dataset.text, 0)
-        }, 1200), setTimeout(function () {
-            newInput()
-        }, 3800)
-    } else if ("switch" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            $('.hide-loader').hide();
-            document.getElementById("typewriter").removeAttribute("id");
-            var e = document.getElementById("input");
-        }, 1200), setTimeout(function () {
-            window.open('http://schulzdean.com/', '_blank');
-            newInput()
-        }, 3800)
-    } else if ("portal" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            $('.hide-loader').hide();
-            document.getElementById("typewriter").removeAttribute("id");
-            var e = document.getElementById("input");
-        }, 1200), setTimeout(function () {
-            stopAudio();
-            portal.addEventListener('ended', function () {
-                this.currentTime = 0;
-                this.play();
-            }, false);
-            portal.play();
-            document.getElementById("turret").classList.add('playing');
-            document.getElementById("mario").classList.remove('playing');
-            document.getElementById("clocks").classList.remove('playing');
-            newInput()
-        }, 3800)
-    } else if ("lemon" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            $('.hide-loader').hide();
-            document.getElementById("typewriter").removeAttribute("id");
-            var e = document.getElementById("input");
-        }, 1200), setTimeout(function () {
-            stopAudio();
-            lemon.play();
-            document.getElementById("clocks").classList.remove('playing');
-            document.getElementById("mario").classList.remove('playing');
-            document.getElementById("turret").classList.remove('playing');
-            newInput()
-        }, 3800)
-    } else if ("mario" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            $('.hide-loader').hide();
-            document.getElementById("typewriter").removeAttribute("id");
-            var e = document.getElementById("input");
-        }, 1200), setTimeout(function () {
-            stopAudio();
-            mario.addEventListener('ended', function () {
-                this.currentTime = 0;
-                this.play();
-            }, false);
-            mario.play();
-            document.getElementById("clocks").classList.remove('playing');
-            document.getElementById("turret").classList.remove('playing');
-            document.getElementById("mario").classList.add('playing');
-            newInput()
-        }, 3800)
-    } else if ("clocks" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            $('.hide-loader').hide();
-            document.getElementById("typewriter").removeAttribute("id");
-            var e = document.getElementById("input");
-        }, 1200), setTimeout(function () {
-            stopAudio();
-            clocks.addEventListener('ended', function () {
-                this.currentTime = 0;
-                this.play();
-            }, false);
-            clocks.play();
-            document.getElementById("clocks").classList.add('playing');
-            document.getElementById("turret").classList.remove('playing');
-            document.getElementById("mario").classList.remove('playing');
-            newInput()
-        }, 3800)
-    } else if ("pause" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            $('.hide-loader').hide();
-            document.getElementById("typewriter").removeAttribute("id");
-            var e = document.getElementById("input");
-        }, 1200), setTimeout(function () {
-            stopAudio();
-            document.getElementById("turret").classList.remove('playing');
-            document.getElementById("mario").classList.remove('playing');
-            document.getElementById("clocks").classList.remove('playing');
-            newInput()
-        }, 3800)
-    } else if ("lists" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            current = "clips"
-            //open portfolio
-            var e = new XMLHttpRequest;
-            e.onreadystatechange = function () {
-                4 == this.readyState && 200 == this.status && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-            }, e.open("GET", "/my-lists.txt?t=" + Math.random(), !0), e.send()
-            $('.hide-loader').hide();
-            setTimeout(function () {
-                    var e;
-                    (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"></div>'), e.removeAttribute("id")
-                }, 500),
-                setTimeout(function () {
-                    newInput();
-                }, 500);
-        }, 1100);
-    } else if ("dad" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter") ? document.getElementById("typewriter").dataset.text : '', 0), setTimeout(function () {
-            //current = "clips";
-            //open portfolio
-            var e = new XMLHttpRequest;
-            e.onreadystatechange = function () {
-                4 == this.readyState && 200 == this.status && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-            }, e.open("GET", "/Dad.html?t=" + Math.random(), !0), e.send()
-            $('.hide-loader').hide();
-            stopAudio();
-            dadAudio.addEventListener('ended', function () {
-                this.currentTime = 0;
-                this.play();
-            }, false);
-            dadAudio.play();
-            setTimeout(function () { 
-                var e;
-                (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter") ? document.getElementById("typewriter").dataset.text : '', 0)
-            }, 1200), setTimeout(function () {
-                newInput();
-            }, 2e3);
-        }, 1100);
-    } else if ("clear" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        //   newInput();
-        clear();
-    } else if ("refs" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter") ? document.getElementById("typewriter").dataset.text : '', 0), setTimeout(function () {
-            //   current = "clips"
-            var e = new XMLHttpRequest;
-            e.onreadystatechange = function () {
-                4 == this.readyState && 200 == this.status && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-            }, e.open("GET", "/references.txt?t=" + Math.random(), !0), e.send()
-            $('.hide-loader').hide();
-            setTimeout(function () {
-                var e;
-                (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter") ? document.getElementById("typewriter").dataset.text : '', 0)
-            }, 1200), setTimeout(function () {
-                newInput();
-            }, 2e3);
-        }, 1100);
-    } else if ("help" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        // document.getElementById('loading-sound').play();
-        // e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter") ? document.getElementById("typewriter").dataset.text : '', 0), setTimeout(function() {
-        // //   current = "clips"
-        // var e = new XMLHttpRequest;
-        //   e.onreadystatechange = function() {
-        //     4 == this.readyState && 200 == this.status && document.getElementById("input") && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-        //   }, e.open("GET", "/help.txt?t=" + Math.random(), !0), e.send()
-        //   $('.hide-loader').hide();
-        //   setTimeout(function() {
-        //     var e;
-        //     (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter") ? document.getElementById("typewriter").dataset.text : '', 0)
-        //     setTimeout(function() {
-        //         newInput();
-        //     }, 1200);
-        //   }, 1200);
-        // }, 1100);
-
-        document.getElementById('loading-sound').play();
-        e.insertAdjacentHTML("afterend", loadingBar), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter") ? document.getElementById("typewriter").dataset.text : '', 0), setTimeout(function () {
-            //   current = "clips"
-            var e = new XMLHttpRequest;
-            e.onreadystatechange = function () {
-                4 == this.readyState && 200 == this.status && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-            }, e.open("GET", "/help.txt?t=" + Math.random(), !0), e.send()
-            $('.hide-loader').hide();
-            setTimeout(function () {
-                var e;
-                (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter") ? document.getElementById("typewriter").dataset.text : '', 0)
-            }, 1200), setTimeout(function () {
-                newInput();
-            }, 2e3);
-        }, 1100);
-    } else "clear" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase() ? location.reload() : invalid()
-}
-
-function whichPortfolio() {
-    "words" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase() ? (loadWords(), setTimeout(function () {
-        var e;
-        (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="That\'s my work! Type another command to see more."></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0)
-    }, 1000), setTimeout(function () {
-        document.getElementById("input");
-        newInput()
-    }, 2e3)) : "code" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase() ? (loadDigital(), setTimeout(function () {
-        var e;
-        (e = document.getElementById("input")).removeAttribute("id"), document.getElementById("typewriter").removeAttribute("id"), (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="That\'s my work! Type another command to see more."></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0)
-    }, 6500), setTimeout(function () {
-        document.getElementById("input");
-        newInput()
-    }, 7e3)) : (current = "", valid())
-}
-
-function emailGenerator() {
-    if ("email" == document.getElementById("current-p").value.replace(/(<([^>]+)>)/gi, "").toLowerCase()) {
-        document.getElementById("typewriter").removeAttribute("id");
-        var e = document.getElementById("input");
-        e.insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="Enter a subject line"></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-            document.getElementById("input");
-            newInput(), current = "subject"
-        }, 500)
-    } else current = "", valid()
-}
-
-function setSubject() {
-    subject = document.getElementById("current-p").value, console.log(subject), document.getElementById("typewriter").removeAttribute("id");
-    var e = document.getElementById("input");
-    e.insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="Enter your email text"></span></div>'), e.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-        document.getElementById("input");
-        newInput(), current = "body"
-    }, 500)
-}
-
-function setBody() {
-    var e = document.getElementById("current-p").value;
-    console.log(e), document.getElementById("typewriter").removeAttribute("id");
-    var t = document.getElementById("input");
-    t.insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="Type <span class=\'highlight\'>send</span> if you\'re satisfied with your email. Typing any other command will discard your current draft."></span></div>'), t.removeAttribute("id"), typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-        document.getElementById("input");
-        newInput(),
-            current = "send",
-            url = `mailto:schulzdean4@gmail.com?subject=${subject}&body=${e}`
-    }, 1500)
-}
- 
-function sendEmail() {
-    document.getElementById("current-p").contentEditable = !1, "send" == document.getElementById("current-p").value.toLowerCase() && window.open(url, "_blank"), newInput(), current = ""
-}
-
-function invalid() {
-    (e = document.getElementById("input")).insertAdjacentHTML("afterend", '<div id="input"><span id="typewriter" class="text" data-text="I\'m sorry. That\'s not a valid command. If you need instructions, feel free to type <span class=\'highlight\'>help</span>."></span></div>'), error = !0, e.removeAttribute("id");
-    var e = document.getElementById("input");
-    typeWriter(document.getElementById("typewriter").dataset.text, 0), setTimeout(function () {
-        newInput();
-    }, 1e3)
-}
- 
-function newInput(cursorOnly) {
-    $('input').replaceWith('<p class="p-add">' + $('input').val() + '</p>');
-    // document.getElementById("input").insertAdjacentHTML('afterend', '<input autocomplete="off" id="current-p" spellcheck="false" class="active paragraph" contenteditable="true">');
-    $('.blinking.new').css('display', 'none !important').removeClass('new');
-    //   if (counter > 1) {
-    //     var e = document.getElementById("current-p");
-    //     console.log(e);
-    //     e.removeAttribute("id"), e.classList.remove("active")
-    //   }
-    //   <span class="arrow" style="color: #B8565F">➜</span>
-    var t = document.getElementById("input");
-    1 == error ? (t.insertAdjacentHTML("afterend", '<div id="input">' + (!cursorOnly ? 'D:\\<span id="first-directory" class="directory">' + username + '></span>' : '') + '<span class="blinking hide-blink new">█</span><input autocomplete="off" id="current-p" spellcheck="false" class="active paragraph" contenteditable="true"/></div>'), t.removeAttribute("id"), focusme(), counter++, error = !1) : t.insertAdjacentHTML("afterend",
-        '<div id="input">' + (!cursorOnly ? '<span id="first-directory" class="directory">D:\\' + username + '></span>' : '') + '<span class="blinking hide-blink new">█</span><input autocomplete="off" id="current-p" spellcheck="false" class="active paragraph" contenteditable="true"/></div>'), t.removeAttribute("id"), focusme(), counter++;
-    $('#current-p').focus();
-    inputPress();
-}
-
-function focusme() {
-    var e = document.getElementById("current-p");
-    e.focus(), e.onblur = function (event) {
-        console.log('blur focus');
-        if (event.relatedTarget && !event.relatedTarget.localName == 'a')
-            setTimeout(function () {
-                e.focus()
-            }, 0)
+    function track(name) {
+        if (!tracks[name]) {
+            tracks[name] = new Audio(trackSources[name]);
+            tracks[name].volume = 0.4;
+            tracks[name].loop = name !== 'lemon';
+        }
+        return tracks[name];
     }
-}
 
-function loadResume() {
-    var e = new XMLHttpRequest;
-    e.onreadystatechange = function () {
-        4 == this.readyState && 200 == this.status && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-    }, e.open("GET", "/resume.txt?t=" + Math.random(), !0), e.send()
-}
+    function playSound(id) {
+        var el = byId(id);
+        if (!el) return;
+        var p = el.play();
+        if (p && p.catch) p.catch(function () { /* autoplay blocked */ });
+    }
 
-function loadWords() {
-    var e = new XMLHttpRequest;
-    e.onreadystatechange = function () {
-        4 == this.readyState && 200 == this.status && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-    }, e.open("GET", "/written-portfolio.txt?t=" + Math.random(), !0), e.send()
-}
+    function playTrack(name) {
+        var p = track(name).play();
+        if (p && p.catch) p.catch(function () { /* autoplay blocked */ });
+    }
 
-function loadDigital() {
-    var e = new XMLHttpRequest;
-    e.onreadystatechange = function () {
-        4 == this.readyState && 200 == this.status && document.getElementById("input").insertAdjacentHTML("afterend", '<div id="input">' + this.responseText + "</div>")
-    }, e.open("GET", "/digital-portfolio.txt?t=" + Math.random(), !0), e.send()
-}
+    function stopAudio() {
+        Object.keys(tracks).forEach(function (name) {
+            if (name === 'background') return;
+            tracks[name].pause();
+            tracks[name].currentTime = 0;
+        });
+    }
 
-function formatDate(date) {
-    var d = new Date(date),
-        month = '' + (d.getMonth() + 1),
-        day = '' + d.getDate(),
-        year = d.getFullYear();
+    // Images that slide in while a matching track plays.
+    var trackImages = ['turret', 'mario', 'clocks'];
 
-    if (month.length < 2)
-        month = '0' + month;
-    if (day.length < 2)
-        day = '0' + day;
+    function showTrackImage(id) {
+        trackImages.forEach(function (img) {
+            byId(img).classList.toggle('playing', img === id);
+        });
+    }
 
-    return [day, month, year].join('-');
-}
-hours = 1 == String(d.getHours()).length ? "0" + d.getHours() : d.getHours(), minutes = 1 == String(d.getMinutes()).length ? "0" + d.getMinutes() : d.getMinutes(), seconds = 1 == String(d.getSeconds()).length ? "0" + d.getSeconds() : d.getSeconds(), document.getElementById("date").innerHTML = "Call trans opt: received. " + formatDate(d) + " " + d.toLocaleTimeString().replace(/[^0-9\:]/g, '') + " REC:Log><span class='processing'> [<span class='active'>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span><span>.</span>]</span>", window.onload = function () {
-    var e = !1;
-    document.addEventListener("touchstart", function () {
-        e = !1
-    }), document.addEventListener("touchmove", function () {
-        e = !0
-    }), document.addEventListener("touchend", function () {
-        0 == e && ("" == username ? document.getElementById("name-input").focus() : document.getElementById("current-p").focus())
-    }), setTimeout(function () {
-        nameInput.focus(), nameInput.onblur = function () { //document.getElementById("input").style.visibility = "visible", 
+    /* ---------- Output helpers ---------- */
+
+    var state = {
+        username: '',
+        mode: '',      // '', 'clips', 'contact', 'subject', 'body', 'send'
+        subject: '',
+        mailto: ''
+    };
+    var nameInput = byId('name-input');
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function retire(id) {
+        var el = byId(id);
+        if (el) el.removeAttribute('id');
+    }
+
+    // Insert html after the current anchor and make the new block the anchor.
+    function appendOutput(html, attrs) {
+        var anchor = byId('input');
+        anchor.insertAdjacentHTML('afterend', '<div id="input"' + (attrs || '') + '>' + html + '</div>');
+        anchor.removeAttribute('id');
+    }
+
+    // Type a line of (trusted) HTML as a new output block.
+    function say(html, attrs, onDone) {
+        retire('typewriter');
+        appendOutput('<span id="typewriter" class="text"></span>', attrs);
+        typeWriter(html, onDone);
+    }
+
+    var LOADING_BAR_TEXT = new Array(77).join('\u2588');
+    var LOADING_BAR = '<div style="width: 100%;overflow:hidden;"><div id="input"><span id="typewriter" class="loading-font text hide-loader"></span></div></div>';
+
+    function showLoader() {
+        playSound('loading-sound');
+        var anchor = byId('input');
+        anchor.insertAdjacentHTML('afterend', LOADING_BAR);
+        anchor.removeAttribute('id');
+        typeWriter(LOADING_BAR_TEXT);
+    }
+
+    function hideLoaders() {
+        $('.hide-loader').hide();
+    }
+
+    // Fetch an HTML fragment and add it as an output block.
+    function loadInto(url) {
+        return fetch(url, { cache: 'no-cache' })
+            .then(function (res) { return res.ok ? res.text() : ''; })
+            .then(function (html) { if (html) appendOutput(html); })
+            .catch(function () { /* offline: skip */ });
+    }
+
+    function typeWriter(text, onDone) {
+        var el = byId('typewriter');
+        if (!el || !text) return;
+        var i = 0;
+        var inTag = false;
+        (function step() {
+            if (i >= text.length) {
+                if (onDone) onDone();
+                return;
+            }
+            var ch = text.charAt(i);
+            if (ch === '<') inTag = true;
+            else if (ch === '>') inTag = false;
+            i++;
+            el.innerHTML = text.substring(0, i);
+            // Tags are written instantly, visible characters at 10ms each.
             setTimeout(function () {
-                nameInput.focus()
-            }, 0)
-        }
-    }, 2200)
-}, nameInput.onkeypress = function (e) {
-    e || (e = window.event), "13" == (e.keyCode || e.which) && "" != nameInput.value && ("" == (username = nameInput.value.toLowerCase().replace(/\W/g, "")) && (username = "visitor"), nameInput.classList.remove("active"), nameInput.contentEditable = !1, nameResponse(), counter++)
-}, document.body.onkeypress = function (e) {
-    "" != username && ("current-p" === e.target.id.toLowerCase() && (e || (e = window.event), "13" == (e.keyCode || e.which) && "" != document.getElementById("current-p").value && (document.getElementById("current-p").contentEditable = !1, "" == current ? valid() : "clips" == current ? whichPortfolio() : "contact" == current ? emailGenerator() : "subject" == current ? setSubject() : "body" == current ? setBody() : "send" == current && sendEmail(), counter++)))
-};
-var openLink = 0,
-    closeLink = 0;
+                if (document.body.scrollHeight > window.screen.height) {
+                    window.scrollTo(0, document.body.scrollHeight);
+                }
+                step();
+            }, inTag ? 0 : 10);
+        })();
+    }
 
-function typeWriter(e, t) {
-    if (e)
-        if (t < e.length) {
-            if (document.getElementById("typewriter").innerHTML = e.substring(0, t + 1), -1 != e.substring(t, t + 1).indexOf("<") ? openLink++ : -1 != e.substring(t, t + 1).indexOf(">") && closeLink++, openLink > closeLink) var n = 0;
-            else n = 10;
-            t++, setTimeout(function () {
-                typeWriter(e, t), document.body.scrollHeight > window.screen.height && window.scrollTo(0, document.body.scrollHeight)
-            }, n)
+    /* ---------- Prompt ---------- */
+
+    function newInput(cursorOnly) {
+        $('input').each(function () {
+            $(this).replaceWith('<p class="p-add">' + escapeHtml(this.value) + '</p>');
+        });
+        $('.blinking.new').removeClass('new');
+        appendOutput(
+            (cursorOnly ? '' : '<span id="first-directory" class="directory">D:\\' + state.username + '></span>') +
+            '<span class="blinking hide-blink new">\u2588</span>' +
+            '<input autocomplete="off" id="current-p" spellcheck="false" class="active paragraph"/>'
+        );
+        focusPrompt();
+    }
+
+    function currentInput() {
+        return byId('current-p') || nameInput;
+    }
+
+    // Moves focus back to the prompt unless the visitor is using the footer
+    // (pass force to override, e.g. when they start typing).
+    function focusPrompt(force) {
+        if (force !== true && footerHasFocus()) return;
+        var input = currentInput();
+        if (input && document.activeElement !== input) input.focus();
+    }
+
+    function clear(all) {
+        newInput(true);
+        $('.text:not(.on-type)').parent(':not(body)').hide();
+        $('.directory').parent(':not(#input)').hide();
+        $('.project').parent().parent().hide();
+        $('.entry').parent().parent().hide();
+        $('table').parent().hide();
+        $('body > p').hide();
+        $('.lists-div').hide();
+        $('.text.on-type').hide();
+        $('.command-list').hide();
+        if (all) {
+            $('.archive').remove();
+            $('#input').empty();
         }
-}
+    }
+
+    /* ---------- Commands ---------- */
+
+    // Shows the loading bar, then runs `then` once it's hidden.
+    function withLoader(delay, then) {
+        showLoader();
+        setTimeout(function () {
+            hideLoaders();
+            then();
+        }, delay);
+    }
+
+    // Load a text fragment, then show the next prompt.
+    function fragmentCommand(url, extra) {
+        return function () {
+            withLoader(1100, function () {
+                if (extra) extra();
+                loadInto(url).then(function () {
+                    setTimeout(newInput, 500);
+                });
+            });
+        };
+    }
+
+    // Music easter eggs.
+    function musicCommand(name, image) {
+        return function () {
+            withLoader(1200, function () {
+                retire('typewriter');
+                setTimeout(function () {
+                    stopAudio();
+                    if (name) playTrack(name);
+                    showTrackImage(image);
+                    newInput();
+                }, 2600);
+            });
+        };
+    }
+
+    var BIO = 'My name is Dean Schulz, and I am currently a Front End Developer at <a href="https://www.americaneagle.com/" target="_blank">AmericanEagle.com</a>. I previously worked as a full stack Web Application Developer at <a href="http://csm.cc" target="_blank">Creative Sites Media</a> and am a recent grad at Illinois State with a Bachelors in CS. Past stints: Lab assistant, program debugger, and virtual reality application developer at Illinois State Deparment of Information Technology, Freelance App Developer, and Intern at Redbird Productions(athletic broadcasting). I was a finalist in the 2017 MAD Contest (ISU Statefarm sponsored Application Development contest) and received first in the 2018 MAD Contest. While attending ISU, I was apart of App Development club, Game Developement club, and Christian Students at ISU.';
+    var CONTACT = '<a href="https://www.linkedin.com/in/dean-schulz/" target="_blank">LinkedIn</a> / <a href="mailto:schulzdean4@gmail.com" target="_blank">Email</a> / <a href="https://www.facebook.com/deanschulz4" target="_blank">Facebook</a> / <a href="https://www.instagram.com/deans4/" target="_blank">Instagram</a>';
+    var WORK_DONE = 'That\'s my work! Type another command to see more.';
+
+    var commands = {
+        bio: function () {
+            withLoader(1100, function () {
+                say(BIO, ' style="max-width: 660px;"', function () {
+                    setTimeout(newInput, 500);
+                });
+            });
+        },
+
+        resume: function () {
+            withLoader(1000, function () {
+                loadInto('/resume.txt').then(function () {
+                    setTimeout(function () {
+                        say('That\'s what I\'ve been up to! Type another command for more.');
+                        setTimeout(newInput, 1000);
+                    }, 3500);
+                });
+            });
+        },
+
+        portfolio: function () {
+            withLoader(1100, function () {
+                state.mode = 'clips';
+                loadInto('/digital-portfolio.txt').then(function () {
+                    setTimeout(function () {
+                        say(WORK_DONE);
+                        setTimeout(newInput, 1000);
+                    }, 1000);
+                });
+            });
+        },
+
+        contact: function () {
+            withLoader(1200, function () {
+                state.mode = 'contact';
+                retire('typewriter');
+                appendOutput('<span id="typewriter" class="text"></span>');
+                typeWriter(CONTACT);
+            });
+            setTimeout(newInput, 3800);
+        },
+
+        'switch': function () {
+            withLoader(1200, function () {
+                retire('typewriter');
+                setTimeout(function () {
+                    window.open('https://schulzdean.com/', '_blank');
+                    newInput();
+                }, 2600);
+            });
+        },
+
+        portal: musicCommand('portal', 'turret'),
+        lemon: musicCommand('lemon', null),
+        mario: musicCommand('mario', 'mario'),
+        clocks: musicCommand('clocks', 'clocks'),
+        pause: musicCommand(null, null),
+
+        lists: fragmentCommand('/my-lists.txt', function () { state.mode = 'clips'; }),
+        refs: fragmentCommand('/references.txt'),
+        help: fragmentCommand('/help.txt'),
+        dad: fragmentCommand('/Dad.html', function () {
+            stopAudio();
+            playTrack('dad');
+        }),
+
+        clear: function () { clear(); },
+
+        matrix: function () {
+            var anchor = byId('input');
+            // Each line: [text, delay before typing, time on screen]
+            var lines = [
+                ['Wake up, ' + escapeHtml(nameInput.value) + '...', 1000, 4000],
+                ['The Matrix has you...', 1500, 3000],
+                ['Follow the white rabbit.', 1500, 2000],
+                ['Knock, knock, ' + escapeHtml(nameInput.value) + '.', 500, 2000]
+            ];
+            clear(true);
+            (function next(i) {
+                if (i >= lines.length) {
+                    setTimeout(function () { newInput(true); }, 1000);
+                    return;
+                }
+                setTimeout(function () {
+                    anchor.insertAdjacentHTML('afterend', '<div id="input"><span id="typewriter" class="loading-font text hide-loader"></span></div>');
+                    typeWriter(lines[i][0]);
+                    if (i === lines.length - 1) {
+                        setTimeout(function () { playSound('knocks-sound'); }, 900);
+                    }
+                    setTimeout(function () {
+                        hideLoaders();
+                        clear(true);
+                        next(i + 1);
+                    }, lines[i][2]);
+                }, lines[i][1]);
+            })(0);
+        }
+    };
+
+    function invalid() {
+        say('I\'m sorry. That\'s not a valid command. If you need instructions, feel free to type <span class="highlight">help</span>.');
+        setTimeout(newInput, 1000);
+    }
+
+    function runCommand(cmd) {
+        retire('typewriter');
+        if (Object.prototype.hasOwnProperty.call(commands, cmd)) commands[cmd]();
+        else invalid();
+    }
+
+    // Email builder after "contact": email -> subject -> body -> send.
+    var modeHandlers = {
+        clips: function (value, cmd) {
+            state.mode = '';
+            if (cmd !== 'code') return runCommand(cmd);
+            loadInto('/digital-portfolio.txt').then(function () {
+                say(WORK_DONE);
+                setTimeout(newInput, 500);
+            });
+        },
+        contact: function (value, cmd) {
+            state.mode = '';
+            if (cmd !== 'email') return runCommand(cmd);
+            say('Enter a subject line');
+            setTimeout(function () {
+                newInput();
+                state.mode = 'subject';
+            }, 500);
+        },
+        subject: function (value) {
+            state.subject = value;
+            say('Enter your email text');
+            setTimeout(function () {
+                newInput();
+                state.mode = 'body';
+            }, 500);
+        },
+        body: function (value) {
+            state.mailto = 'mailto:schulzdean4@gmail.com?subject=' + encodeURIComponent(state.subject) + '&body=' + encodeURIComponent(value);
+            say('Type <span class="highlight">send</span> if you\'re satisfied with your email. Typing any other command will discard your current draft.');
+            setTimeout(function () {
+                newInput();
+                state.mode = 'send';
+            }, 1500);
+        },
+        send: function (value, cmd) {
+            state.mode = '';
+            if (cmd === 'send') window.open(state.mailto, '_blank');
+            newInput();
+        }
+    };
+
+    function submitPrompt(input) {
+        var value = input.value;
+        if (!value) return;
+        input.readOnly = true;
+        var cmd = value.replace(/(<([^>]+)>)/gi, '').trim().toLowerCase();
+        var handler = modeHandlers[state.mode];
+        if (handler) handler(value, cmd);
+        else runCommand(cmd);
+    }
+
+    function submitName() {
+        if (!nameInput.value) return;
+        state.username = nameInput.value.toLowerCase().replace(/\W/g, '') || 'visitor';
+        nameInput.classList.remove('active');
+        nameInput.readOnly = true;
+        playTrack('background');
+        say('Well, ' + escapeHtml(nameInput.value) + ', I\'m glad you\'re here! How can I help you today? (Hint: Try typing <span class=\'highlight\'>bio</span>, <span class=\'highlight\'>portfolio</span>, <span class=\'highlight\'>resume</span>, <span class=\'highlight\'>contact</span>, <span class=\'highlight\'>clear</span>, <span class=\'highlight\'>switch</span>, or <span class=\'highlight\'>help</span>)');
+        setTimeout(newInput, 3000);
+    }
+
+    /* ---------- Keyboard ---------- */
+
+    function footerHasFocus() {
+        var el = document.activeElement;
+        return !!(el && el.closest && el.closest('.site-footer-wrap'));
+    }
+
+    function isTypingKey(code) {
+        return (code > 47 && code < 58) ||   // numbers
+            (code > 64 && code < 91) ||      // letters
+            (code > 95 && code < 112) ||     // numpad
+            (code > 185 && code < 193) ||    // ;=,-./`
+            (code > 218 && code < 223) ||    // [\]'
+            code === 8;                      // backspace
+    }
+
+    $(document).on('keydown', function (evt) {
+        // Let keyboard users reach and use the footer; typing still goes
+        // to the prompt.
+        if (evt.key === 'Tab') return;
+        if (footerHasFocus() && !isTypingKey(evt.keyCode)) return;
+        focusPrompt(true);
+        if (evt.keyCode === 32) playSound('space-audio');
+        else if (evt.keyCode === 13) playSound('enter-audio');
+        else if (isTypingKey(evt.keyCode)) playSound('audio' + (Math.floor(Math.random() * 3) + 1));
+    });
+
+    $(document).on('keydown', 'input', function (evt) {
+        if (evt.keyCode !== 13) return;
+        if (this === nameInput) {
+            if (!state.username) submitName();
+        } else if (this.id === 'current-p' && !this.readOnly) {
+            submitPrompt(this);
+        }
+    });
+
+    // Hide the block cursor while there's text in the prompt.
+    $(document).on('input keyup', 'input', function () {
+        $('.hide-blink.new').toggle(this.value === '');
+    });
+
+    /* ---------- Intro ---------- */
+
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+    var now = new Date();
+    byId('date').innerHTML = 'Call trans opt: received. ' +
+        [pad(now.getDate()), pad(now.getMonth() + 1), now.getFullYear()].join('-') + ' ' +
+        now.toLocaleTimeString().replace(/[^0-9:]/g, '') +
+        ' REC:Log><span class="processing"> [<span class="active">.</span>' + new Array(17).join('<span>.</span>') + ']</span>';
+
+    var processInterval;
+    (function runProcessing() {
+        var dots = byId('loading-dots-sound');
+        dots.loop = true;
+        $('body').one('click', function () { playSound('loading-dots-sound'); });
+        var ind = 1, dir = 1;
+        processInterval = setInterval(function () {
+            $('.processing span').removeClass('active');
+            $('.processing span:nth-child(' + ind + ')').addClass('active');
+            if (ind === 17) dir = -1;
+            else if (ind === 1) dir = 1;
+            ind += dir;
+        }, 30);
+    })();
+
+    var GREETING = 'Hi! My name is Dean. I\'m a Front End Developer at <a href="http://americaneagle.com" target="_blank">Americaneagle.com</a>. Before we begin, what\'s your name?';
+
+    setTimeout(function () {
+        $('.start').after('<div class="archive"><span id="date"></span></div><span id="typewriter" class="text on-type"></span>');
+        clearInterval(processInterval);
+        $('.processing').hide();
+        byId('loading-dots-sound').pause();
+        typeWriter(GREETING, function () {
+            $('.no-blink').removeClass('no-blink');
+            $('#first-directory').show();
+            focusPrompt();
+            playTrack('background');
+            // Keep the prompt focused so visitors can just start typing.
+            setInterval(focusPrompt, 1000);
+        });
+    }, 3000);
+
+    // Tapping anywhere (without scrolling) focuses the prompt on touch devices.
+    var touchMoved = false;
+    document.addEventListener('touchstart', function () { touchMoved = false; }, { passive: true });
+    document.addEventListener('touchmove', function () { touchMoved = true; }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+        if (!touchMoved && !$(e.target).closest('a, .site-footer-wrap').length) focusPrompt();
+    });
+
+    window.addEventListener('load', function () {
+        setTimeout(function () {
+            nameInput.focus();
+            nameInput.addEventListener('blur', function () {
+                if (!state.username) setTimeout(focusPrompt, 0);
+            });
+        }, 2200);
+    });
+
+    /* ---------- Footer ---------- */
+
+    var footerToggle = byId('footer-toggle');
+    var footer = byId('site-footer');
+    if (!footerToggle || !footer) return;
+
+    function setFooter(open) {
+        footerToggle.setAttribute('aria-expanded', String(open));
+        footer.classList.toggle('is-open', open);
+        footer.toggleAttribute('inert', !open);
+        document.body.classList.toggle('footer-open', open);
+        // Keep the prompt in view if the visitor was at the bottom of the log.
+        if (open && window.innerHeight + window.scrollY >= document.body.scrollHeight - 80) {
+            setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 400);
+        }
+    }
+
+    footerToggle.addEventListener('click', function () {
+        setFooter(footerToggle.getAttribute('aria-expanded') !== 'true');
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && footer.classList.contains('is-open')) {
+            setFooter(false);
+            footerToggle.focus();
+        }
+    });
+    setFooter(false);
+})(jQuery);
